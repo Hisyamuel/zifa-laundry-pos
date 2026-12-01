@@ -8,18 +8,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const formTrack = document.getElementById("form-track");
     const formWrapper = document.querySelector(".form-slider-wrapper");
 
-    // Elemen Lupa / Reset Password
-    const segAuthTabs = document.getElementById("seg-auth-tabs");
-    const authSliderView = document.getElementById("auth-slider-view");
-    const forgotPasswordView = document.getElementById("forgot-password-view");
+    // Elemen Pop-Up Modal Reset Kata Sandi
+    const modalReset = document.getElementById("modal-reset-password");
     const btnOpenForgot = document.getElementById("btn-open-forgot");
-    const btnBackToLogin = document.getElementById("btn-back-to-login");
-    const formForgotStep1 = document.getElementById("form-forgot-step1");
-    const formForgotStep2 = document.getElementById("form-forgot-step2");
-    const btnResendOtp = document.getElementById("btn-resend-otp");
-
-    let activeResetEmail = "";
-    let resendInterval = null;
+    const btnCloseResetModal = document.getElementById("btn-close-reset-modal");
+    const btnCancelReset = document.getElementById("btn-cancel-reset");
+    const formResetPassword = document.getElementById("form-reset-password");
 
     // --- IKON SVG MATA (SHOW / HIDE PASSWORD) ---
     const eyeOpenSVG = `
@@ -80,6 +74,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 3000);
     }
 
+    async function parseResponseSafely(response) {
+        const rawText = await response.text();
+        try {
+            return JSON.parse(rawText);
+        } catch {
+            return {
+                status: 'error',
+                message: `Server bermasalah (HTTP ${response.status}). Silakan coba lagi.`
+            };
+        }
+    }
+
     const adjustHeight = (activeElement) => {
         if (formWrapper && activeElement) {
             formWrapper.style.height = activeElement.scrollHeight + "px";
@@ -93,7 +99,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (errElement) {
             errElement.textContent = message;
             errElement.classList.add("active");
-            // Perbarui tinggi slider apabila pesan error muncul di dalam slider
             if (formLogin.classList.contains("active")) adjustHeight(formLogin);
             if (formRegister.classList.contains("active")) adjustHeight(formRegister);
         }
@@ -137,63 +142,45 @@ document.addEventListener("DOMContentLoaded", () => {
         authSubtitle.innerHTML = "Khusus Employee. Akun aktif setelah disetujui<br>Owner.";
     });
 
-    // --- NAVIGASI LUPA / RESET PASSWORD ---
-    btnOpenForgot.addEventListener("click", () => {
+    // --- BUKA & TUTUP POP-UP MODAL RESET PASSWORD ---
+    const openResetModal = () => {
         clearAllErrors();
         resetAllPasswordVisibility();
-        formForgotStep1.reset();
-        formForgotStep2.reset();
-        formForgotStep1.classList.remove("hidden-view");
-        formForgotStep2.classList.add("hidden-view");
+        formResetPassword.reset();
 
-        // Otomatis salin email jika staf sudah mengetiknya di form login
         const typedLoginEmail = document.getElementById("login-email").value.trim();
         if (typedLoginEmail) {
-            document.getElementById("forgot-email").value = typedLoginEmail;
+            document.getElementById("reset-email").value = typedLoginEmail;
         }
 
-        segAuthTabs.classList.add("hidden-view");
-        authSliderView.classList.add("hidden-view");
-        forgotPasswordView.classList.remove("hidden-view");
-
-        authTitle.textContent = "Lupa kata sandi";
-        authSubtitle.textContent = "Masukkan email terdaftar untuk menerima kode OTP.";
-    });
-
-    btnBackToLogin.addEventListener("click", () => {
-        if (resendInterval) clearInterval(resendInterval);
-        forgotPasswordView.classList.add("hidden-view");
-        segAuthTabs.classList.remove("hidden-view");
-        authSliderView.classList.remove("hidden-view");
-        tabLogin.click();
-    });
-
-    const startResendCooldown = (seconds = 60) => {
-        if (resendInterval) clearInterval(resendInterval);
-        let remaining = seconds;
-        btnResendOtp.disabled = true;
-        btnResendOtp.style.opacity = "0.5";
-        btnResendOtp.style.pointerEvents = "none";
-        btnResendOtp.textContent = `Kirim ulang (${remaining}d)`;
-
-        resendInterval = setInterval(() => {
-            remaining--;
-            if (remaining <= 0) {
-                clearInterval(resendInterval);
-                btnResendOtp.disabled = false;
-                btnResendOtp.style.opacity = "1";
-                btnResendOtp.style.pointerEvents = "auto";
-                btnResendOtp.textContent = "Kirim ulang";
-            } else {
-                btnResendOtp.textContent = `Kirim ulang (${remaining}d)`;
-            }
-        }, 1000);
+        modalReset.classList.add("show-modal");
+        modalReset.setAttribute("aria-hidden", "false");
     };
+
+    const closeResetModal = () => {
+        clearAllErrors();
+        resetAllPasswordVisibility();
+        modalReset.classList.remove("show-modal");
+        modalReset.setAttribute("aria-hidden", "true");
+    };
+
+    btnOpenForgot.addEventListener("click", openResetModal);
+    btnCloseResetModal.addEventListener("click", closeResetModal);
+    btnCancelReset.addEventListener("click", closeResetModal);
+
+    modalReset.addEventListener("click", (e) => {
+        if (e.target === modalReset) closeResetModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modalReset.classList.contains("show-modal")) {
+            closeResetModal();
+        }
+    });
 
     // --- Pola Regex ---
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     const capitalizeNameRegex = /^([A-Z][^\s]*\s*)+$/;
-    const otpRegex = /^[0-9]{6}$/;
 
     // --- PROSES LOGIN ---
     formLogin.addEventListener("submit", async (e) => {
@@ -222,7 +209,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify({ email, password, role })
             });
 
-            const result = await response.json();
+            const result = await parseResponseSafely(response);
 
             if (response.ok && result.status === 'success') {
                 localStorage.setItem('token', result.data.token);
@@ -281,7 +268,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify({ name, email, password, phone })
             });
 
-            const result = await response.json();
+            const result = await parseResponseSafely(response);
 
             if (response.ok && result.status === 'success') {
                 showToast(result.message, 'success');
@@ -299,72 +286,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // --- PROSES LUPA PASSWORD LANGKAH 1 (KIRIM OTP) ---
-    const requestOtp = async (targetEmail, triggerButton, defaultLabel) => {
-        try {
-            triggerButton.textContent = "Mengirim...";
-            triggerButton.disabled = true;
-
-            const response = await fetch('/api/auth/forgot-password', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: targetEmail })
-            });
-
-            const result = await response.json();
-
-            if (response.ok && result.status === 'success') {
-                activeResetEmail = targetEmail;
-                document.getElementById("display-reset-email").textContent = targetEmail;
-                formForgotStep1.classList.add("hidden-view");
-                formForgotStep2.classList.remove("hidden-view");
-                authTitle.textContent = "Buat sandi baru";
-                authSubtitle.textContent = "Masukkan kode OTP dan kata sandi baru Anda.";
-                showToast(result.message, 'success');
-                startResendCooldown(60);
-            } else {
-                showToast(result.message || 'Gagal mengirim kode OTP.', 'error');
-            }
-        } catch (error) {
-            console.error("Kesalahan jaringan:", error);
-            showToast("Gagal terhubung ke server backend Zifa Laundry.", 'error');
-        } finally {
-            triggerButton.textContent = defaultLabel;
-            triggerButton.disabled = false;
-        }
-    };
-
-    formForgotStep1.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        clearAllErrors();
-
-        const email = document.getElementById("forgot-email").value.trim();
-        if (!emailRegex.test(email)) {
-            showFieldError("err-forgot-email", "Format email tidak valid.");
-            return;
-        }
-
-        const btnSubmit = formForgotStep1.querySelector('button[type="submit"]');
-        await requestOtp(email, btnSubmit, "Kirim Kode OTP");
-    });
-
-    btnResendOtp.addEventListener("click", async () => {
-        if (!activeResetEmail) return;
-        await requestOtp(activeResetEmail, btnResendOtp, "Kirim ulang");
-    });
-
-    // --- PROSES LUPA PASSWORD LANGKAH 2 (VERIFIKASI & SIMPAN SANDI BARU) ---
-    formForgotStep2.addEventListener("submit", async (e) => {
+    // --- PROSES SIMPAN KATA SANDI BARU (POP-UP MODAL) ---
+    formResetPassword.addEventListener("submit", async (e) => {
         e.preventDefault();
         clearAllErrors();
 
         let isValid = true;
-        const otp = document.getElementById("reset-otp").value.trim();
+        const email = document.getElementById("reset-email").value.trim();
         const newPassword = document.getElementById("reset-new-password").value;
         const confirmPassword = document.getElementById("reset-confirm-password").value;
 
-        if (!otpRegex.test(otp)) {
-            showFieldError("err-reset-otp", "Kode OTP wajib berupa 6 digit angka.");
+        if (!emailRegex.test(email)) {
+            showFieldError("err-reset-email", "Format email tidak valid.");
             isValid = false;
         }
         if (newPassword.length < 8) {
@@ -379,34 +312,32 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!isValid) return;
 
         try {
-            const btnSubmit = formForgotStep2.querySelector('button[type="submit"]');
+            const btnSubmit = formResetPassword.querySelector('button[type="submit"]');
             btnSubmit.textContent = "Menyimpan...";
             btnSubmit.disabled = true;
 
             const response = await fetch('/api/auth/reset-password', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    email: activeResetEmail,
-                    otp: otp,
-                    newPassword: newPassword
-                })
+                body: JSON.stringify({ email, newPassword })
             });
 
-            const result = await response.json();
+            const result = await parseResponseSafely(response);
 
             if (response.ok && result.status === 'success') {
                 showToast(result.message, 'success');
-                setTimeout(() => btnBackToLogin.click(), 1200);
+                document.getElementById("login-email").value = email;
+                document.getElementById("login-password").value = "";
+                closeResetModal();
             } else {
-                showToast(result.message || 'Gagal mengatur ulang kata sandi.', 'error');
+                showToast(result.message || 'Gagal memperbarui kata sandi.', 'error');
             }
         } catch (error) {
             console.error("Kesalahan jaringan:", error);
             showToast("Gagal terhubung ke server backend Zifa Laundry.", 'error');
         } finally {
-            const btnSubmit = formForgotStep2.querySelector('button[type="submit"]');
-            btnSubmit.textContent = "Simpan Kata Sandi Baru";
+            const btnSubmit = formResetPassword.querySelector('button[type="submit"]');
+            btnSubmit.textContent = "Simpan Sandi";
             btnSubmit.disabled = false;
         }
     });
