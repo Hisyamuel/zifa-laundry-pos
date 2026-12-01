@@ -3,6 +3,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // Variabel untuk melacak ID pesanan yang sedang dianimasikan
     let lastMovedOrderId = null;
 
+    // Normalisasi string timestamp UTC dari Supabase agar tidak mundur ke hari kemarin
+    function parseUtcDate(dateString) {
+        if (!dateString) return null;
+        const hasTimezone = /([zZ]|[+-]\d{2}:\d{2})$/.test(dateString);
+        return new Date(hasTimezone ? dateString : dateString + 'Z');
+    }
+
     // Fungsi Logika Penentuan Status Berikutnya Berdasarkan Nama Layanan
     function getNextStatus(currentStatus, namaLayanan) {
         const isKering = namaLayanan.toLowerCase().includes('kering');
@@ -51,26 +58,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const activeOrders = orders.filter(o => o.status !== 'Selesai');
 
-        // Filter pesanan selesai (hanya ambil yang selesai HARI INI)
+        // Filter pesanan selesai (hanya ambil yang selesai HARI INI waktu lokal)
         const finishedOrdersToday = orders.filter(o => {
-            if (o.status !== 'Selesai') return false;
-            
-            if (!o.waktu_selesai) return false; 
-            
-            const completedDate = new Date(o.waktu_selesai);
-            return completedDate >= today;
+            if (o.status !== 'Selesai' || !o.waktu_selesai) return false;
+
+            const completedDate = parseUtcDate(o.waktu_selesai);
+            return completedDate && completedDate >= today;
         });
 
-        // Hanya ambil 5 pesanan Selesai terbaru agar tidak menumpuk ke bawah
-        const limitedFinishedOrders = finishedOrdersToday.slice(0, 5);
-
-        // Gabungkan kembali untuk dirender
-        const ordersToDisplay = [...activeOrders, ...limitedFinishedOrders];
+        // Gabungkan pesanan aktif dan pesanan selesai hari ini
+        const ordersToDisplay = [...activeOrders, ...finishedOrdersToday];
 
         ordersToDisplay.forEach(order => {
             const colEl = document.getElementById(`col-${order.status}`);
             if (colEl) {
-                counts[order.status]++; // Hitung badge
+                counts[order.status]++;
 
                 const nextStatus = getNextStatus(order.status, order.layanan);
                 let btnHTML = '';
@@ -95,8 +97,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
-        counts['Selesai'] = finishedOrdersToday.length;
-
         // Reset pelacak animasi setelah render selesai
         lastMovedOrderId = null;
 
@@ -111,7 +111,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Fungsi Global untuk Tombol Pindah Status
     window.updateOrderStatus = async function (orderId, nextStatus, btnElement) {
-        // Eksekusi Animasi Fade Out pada kartu saat ini
         if (btnElement) {
             const card = btnElement.closest('.k-card');
             if (card) {
@@ -120,7 +119,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         try {
-            // Melakukan pembaruan di server secara asinkron
             const response = await fetch(`/api/orders/${orderId}/status`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
@@ -132,13 +130,12 @@ document.addEventListener("DOMContentLoaded", () => {
             if (result.status === 'success') {
                 lastMovedOrderId = orderId;
 
-                // Memberi waktu 250ms agar animasi fade out terlihat sempurna sebelum re-render papan kanban
                 setTimeout(() => {
                     fetchKanbanData();
                 }, 250);
             } else {
                 alert("Gagal memindahkan status: " + result.message);
-                fetchKanbanData(); // Refresh untuk mengembalikan kartu yang gagal dipindah
+                fetchKanbanData();
             }
         } catch (error) {
             console.error("Error updating status:", error);
