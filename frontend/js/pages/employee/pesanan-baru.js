@@ -225,7 +225,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (noHp.startsWith('0')) noHp = '62' + noHp.substring(1);
 
-        const pesan = `Halo kak ${pelanggan},\nIni adalah resi digital dari Zifa Laundry.\n\nNomor Resi: ${noResi}\nStatus: Dicuci\n\nDetail pesanan Anda sudah masuk dalam antrean cucian.\nTerima kasih!`;
+        const pesan = `Halo kak ${pelanggan},\nIni adalah resi digital dari Zifa Laundry.\n\nNomor Resi: ${noResi}\n\nDetail pesanan Anda sudah masuk dalam antrean cucian.\n\nSilahkan akases web kami untuk pantau cucian anda (https://zifalaundry.vercel.app).\n\nTerima kasih!`;
         window.open(`https://wa.me/${noHp}?text=${encodeURIComponent(pesan)}`, '_blank');
     }
 
