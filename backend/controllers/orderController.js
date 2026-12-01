@@ -8,7 +8,7 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 
 // GET: Ambil riwayat transaksi dengan fitur filter
 const getOrderHistory = async (req, res) => {
-    const { search, date, status } = req.query;
+    const { search, date, status, startDate } = req.query;
 
     try {
         let query = supabase
@@ -46,6 +46,8 @@ const getOrderHistory = async (req, res) => {
             const startOfDay = dayjs(date).startOf('day').toISOString();
             const endOfDay = dayjs(date).endOf('day').toISOString();
             query = query.gte('transaction_date', startOfDay).lte('transaction_date', endOfDay);
+        } else if (startDate) {
+            query = query.gte('transaction_date', startDate);
         }
 
         if (status && status !== 'Semua status') {
@@ -96,6 +98,7 @@ const getOrderHistory = async (req, res) => {
                 id: order.order_id,
                 resi: order.resi_number,
                 tanggal: order.transaction_date,
+                waktu_masuk: order.transaction_date,
                 waktu_selesai: order.completed_at,
                 pelanggan: order.customer ? order.customer.name : 'Unknown',
                 layanan: layananLengkap,

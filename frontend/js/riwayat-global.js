@@ -133,8 +133,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!isFiltering) {
                     const currentWibMonth = getWibYearMonth(now);
                     allData = rawData.filter(item => {
-                        const itemDate = parseOrderDate(item.waktu_masuk || item.waktu_selesai);
-                        if (!itemDate) return false;
+                        const itemDate = parseOrderDate(
+                            item.waktu_masuk || item.transaction_date || item.waktu_selesai
+                        );
+                        // Jika API belum mengirim tanggal masuk untuk pesanan yang masih aktif, tetap tampilkan
+                        if (!itemDate) return true;
                         return getWibYearMonth(itemDate) === currentWibMonth;
                     });
                 } else {
@@ -176,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const badgeClass = getStatusBadgeClass(item.status);
             const waktuTampil = item.status === 'Selesai' && item.waktu_selesai
                 ? formatDateTime(item.waktu_selesai)
-                : formatDateTime(item.waktu_masuk);
+                : formatDateTime(item.waktu_masuk || item.transaction_date);
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
