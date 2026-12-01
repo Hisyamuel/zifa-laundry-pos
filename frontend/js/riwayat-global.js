@@ -1,8 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     let currentPage = 1;
     const itemsPerPage = 6;
-
-    // Variabel untuk menyimpan semua data hasil fetch agar bisa dipaginasi manual di frontend
     let allData = [];
 
     fetchRiwayat();
@@ -23,12 +21,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     let timeoutId;
-    document.getElementById('input-search').addEventListener('input', () => {
+    const inputSearch = document.getElementById('input-search');
+    inputSearch.addEventListener('input', () => {
         clearTimeout(timeoutId);
         timeoutId = setTimeout(() => {
             currentPage = 1;
             fetchRiwayat();
         }, 500);
+    });
+
+    inputSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            clearTimeout(timeoutId);
+            currentPage = 1;
+            fetchRiwayat();
+        }
     });
 
     function hasActiveFilter() {
@@ -38,23 +46,41 @@ document.addEventListener('DOMContentLoaded', () => {
         return Boolean(searchValue || dateValue || (statusValue && statusValue !== 'Semua status'));
     }
 
+    function parseOrderDate(dateString) {
+        if (!dateString) return null;
+        const hasTimezone = /([zZ]|[+-]\d{2}:\d{2})$/.test(dateString);
+        const normalized = hasTimezone ? dateString : dateString + 'Z';
+        const parsed = new Date(normalized);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+
+    function getWibYearMonth(dateObj) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Jakarta',
+            year: 'numeric',
+            month: '2-digit'
+        }).formatToParts(dateObj);
+        const year = parts.find(p => p.type === 'year')?.value;
+        const month = parts.find(p => p.type === 'month')?.value;
+        return `${year}-${month}`;
+    }
+
     function formatDateTime(dateString) {
-        if (!dateString) return '-';
-        const validDateString = dateString.endsWith('Z') ? dateString : dateString + 'Z';
-        const date = new Date(validDateString);
-        const optionsDate = {
+        const date = parseOrderDate(dateString);
+        if (!date) return '-';
+
+        const datePart = date.toLocaleDateString('id-ID', {
             day: '2-digit',
             month: 'short',
             year: 'numeric',
             timeZone: 'Asia/Jakarta'
-        };
-        const datePart = date.toLocaleDateString('id-ID', optionsDate);
-        const optionsTime = {
+        });
+        const timePart = date.toLocaleTimeString('id-ID', {
             hour: '2-digit',
             minute: '2-digit',
             timeZone: 'Asia/Jakarta'
-        };
-        const timePart = date.toLocaleTimeString('id-ID', optionsTime).replace('.', ':');
+        }).replace('.', ':');
+
         return `${datePart} · ${timePart} WIB`;
     }
 
@@ -88,27 +114,33 @@ document.addEventListener('DOMContentLoaded', () => {
             const statusValue = document.getElementById('select-status').value;
             const isFiltering = hasActiveFilter();
 
-            // Awal bulan kalender berjalan (Tanggal 1 bulan ini pukul 00:00:00 waktu lokal)
             const now = new Date();
             const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-            const isoStartOfMonth = startOfMonth.toISOString();
 
             let url = new URL('/api/orders', window.location.origin);
 
             if (searchValue) url.searchParams.append('search', searchValue);
             if (dateValue) url.searchParams.append('date', dateValue);
             if (statusValue && statusValue !== 'Semua status') url.searchParams.append('status', statusValue);
-
-            // Jika tidak sedang mencari/memfilter, batasi tampilan hanya untuk bulan ini
-            if (!isFiltering) {
-                url.searchParams.append('startDate', isoStartOfMonth);
-            }
+            if (!isFiltering) url.searchParams.append('startDate', startOfMonth.toISOString());
 
             const response = await fetch(url);
             const result = await response.json();
 
             if (response.ok) {
-                allData = result.data || [];
+                const rawData = result.data || [];
+
+                if (!isFiltering) {
+                    const currentWibMonth = getWibYearMonth(now);
+                    allData = rawData.filter(item => {
+                        const itemDate = parseOrderDate(item.waktu_masuk || item.waktu_selesai);
+                        if (!itemDate) return false;
+                        return getWibYearMonth(itemDate) === currentWibMonth;
+                    });
+                } else {
+                    allData = rawData;
+                }
+
                 renderPage(currentPage);
             } else {
                 console.error('Gagal mengambil data riwayat:', result.message);
@@ -134,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!data || data.length === 0) {
             const emptyText = hasActiveFilter()
                 ? 'Tidak ada transaksi yang cocok dengan filter atau pencarian.'
-                : 'Belum ada transaksi pada bulan ini. Gunakan filter atau pencarian di atas untuk melihat riwayat bulan sebelumnya.';
+                : 'Belum ada transaksi pada bulan ini. Gunakan filter atau pencarian di atas untuk mengecek riwayat bulan sebelumnya.';
 
             tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:20px; color: var(--mu);">${emptyText}</td></tr>`;
             return;
@@ -169,7 +201,6 @@ document.addEventListener('DOMContentLoaded', () => {
             paginationContainer.id = 'pagination-container';
             paginationContainer.className = 'pagination-container';
 
-            // Pasang tepat setelah div.tw agar batas lebarnya mengikuti kartu tabel
             const twContainer = document.querySelector('.tw');
             twContainer.insertAdjacentElement('afterend', paginationContainer);
         }
