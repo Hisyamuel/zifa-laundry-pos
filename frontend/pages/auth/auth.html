@@ -40,9 +40,9 @@
         .au {
             width: 100%;
             max-width: 400px;
+            box-sizing: border-box;
             padding: 40px 24px;
             background: var(--bg);
-            opacity: 100%;
             border-radius: 16px;
             border: 1px solid var(--ln);
         }
@@ -324,13 +324,14 @@
             <!-- LANGKAH 2: INPUT OTP & SANDI BARU -->
             <form id="form-forgot-step2" class="hidden-view">
                 <div class="otp-target-box">
-                    Kode verifikasi 6 digit telah dikirim ke <strong id="display-reset-email"></strong> (berlaku 15 menit).
+                    Kode verifikasi 6 digit telah dikirim ke <strong id="display-reset-email"></strong> (berlaku 15
+                    menit).
                 </div>
 
                 <label class="f">
                     Kode OTP (6 digit)
-                    <input type="text" id="reset-otp" placeholder="Contoh: 482910" maxlength="6"
-                        inputmode="numeric" pattern="^[0-9]{6}$" required>
+                    <input type="text" id="reset-otp" placeholder="Contoh: 482910" maxlength="6" inputmode="numeric"
+                        pattern="^[0-9]{6}$" required>
                 </label>
                 <div class="err-msg" id="err-reset-otp"></div>
 
@@ -372,7 +373,8 @@
 
                 <div style="text-align: center; margin-top: 12px; font-size: 12px; color: var(--mu);">
                     Tidak menerima kode?
-                    <button type="button" class="btn-link" id="btn-resend-otp" style="font-size: 12px;">Kirim ulang</button>
+                    <button type="button" class="btn-link" id="btn-resend-otp" style="font-size: 12px;">Kirim
+                        ulang</button>
                 </div>
             </form>
 
