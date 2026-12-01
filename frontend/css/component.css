@@ -241,3 +241,61 @@
     transform: translateY(10px);
     pointer-events: none;
 }
+
+/* --- KOLOM KATA SANDI DENGAN TANDA MATA --- */
+.password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-top: 15px;
+}
+
+.password-wrapper input {
+    margin-top: 0 !important;
+    padding-right: 40px;
+    box-sizing: border-box;
+}
+
+.toggle-password {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: var(--mu);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.toggle-password:hover {
+    color: var(--tx);
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.toggle-password svg {
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+}
+
+/* Info Box Email Tujuan OTP */
+.otp-target-box {
+    background: var(--sf);
+    border: 1px solid var(--ln);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--mu);
+    margin-bottom: 14px;
+    line-height: 1.5;
+}
+
+.otp-target-box strong {
+    color: var(--tx);
+}

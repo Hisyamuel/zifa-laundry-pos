@@ -131,7 +131,6 @@
             transition: height 0.4s ease-in-out;
         }
 
-        /* Track untuk menempatkan kedua form secara sejajar (horizontal) */
         .form-slider-track {
             display: flex;
             width: 200%;
@@ -145,7 +144,6 @@
             transition: opacity 0.4s ease;
         }
 
-        /* Mengunci form yang tidak aktif agar tidak bisa diklik lewat tab */
         .form-section:not(.active) {
             opacity: 0;
             pointer-events: none;
@@ -166,6 +164,17 @@
             text-decoration: underline;
         }
 
+        .forgot-row {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: -4px;
+            margin-bottom: 14px;
+        }
+
+        .hidden-view {
+            display: none !important;
+        }
+
         @media (max-width: 480px) {
             .btn-link {
                 text-align: center;
@@ -181,14 +190,15 @@
         <h1 id="auth-title">Masuk staf</h1>
         <p id="auth-subtitle">Khusus Owner dan Employee.</p>
 
-        <div class="seg-auth">
+        <div class="seg-auth" id="seg-auth-tabs">
             <div>
                 <button class="on" id="tab-login">Masuk</button>
                 <button id="tab-register">Daftar</button>
             </div>
         </div>
 
-        <div class="form-slider-wrapper">
+        <!-- SLIDER LOGIN & REGISTER -->
+        <div class="form-slider-wrapper" id="auth-slider-view">
             <div class="form-slider-track" id="form-track">
                 <!-- FORM LOGIN -->
                 <form id="form-login" class="form-section active">
@@ -210,11 +220,27 @@
 
                     <label class="f">
                         Kata sandi
-                        <input type="password" id="login-password" placeholder="••••••••" required>
+                        <div class="password-wrapper">
+                            <input type="password" id="login-password" placeholder="••••••••" required>
+                            <button type="button" class="toggle-password" data-target="login-password"
+                                aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
                     </label>
                     <div class="err-msg" id="err-login-password"></div>
 
-                    <button type="submit" class="b p w" style="margin-top: 10px;">Masuk</button>
+                    <div class="forgot-row">
+                        <button type="button" class="btn-link" id="btn-open-forgot" style="font-size: 12px;">
+                            Lupa kata sandi?
+                        </button>
+                    </div>
+
+                    <button type="submit" class="b p w" style="margin-top: 4px;">Masuk</button>
 
                     <p style="font-size: 12px; margin-top: 16px;">
                         Employee yang masih menunggu persetujuan belum bisa masuk.
@@ -239,27 +265,119 @@
 
                     <label class="f">
                         No. telepon
-                        <!-- Regex HTML5 di pattern: hanya angka 10-13 digit -->
                         <input type="tel" id="reg-phone" placeholder="08xx xxxx xxxx" required pattern="^[0-9]{10,13}$">
                     </label>
                     <div class="err-msg" id="err-reg-phone"></div>
 
                     <label class="f">
                         Kata sandi
-                        <input type="password" id="reg-password" placeholder="Minimal 8 karakter" required
-                            minlength="8">
+                        <div class="password-wrapper">
+                            <input type="password" id="reg-password" placeholder="Minimal 8 karakter" required
+                                minlength="8">
+                            <button type="button" class="toggle-password" data-target="reg-password"
+                                aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
                     </label>
                     <div class="err-msg" id="err-reg-password"></div>
 
                     <label class="f">
                         Konfirmasi kata sandi
-                        <input type="password" id="reg-password-confirm" placeholder="Ketik ulang kata sandi" required
-                            minlength="8">
+                        <div class="password-wrapper">
+                            <input type="password" id="reg-password-confirm" placeholder="Ketik ulang kata sandi"
+                                required minlength="8">
+                            <button type="button" class="toggle-password" data-target="reg-password-confirm"
+                                aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
                     </label>
                     <div class="err-msg" id="err-reg-confirm"></div>
 
                     <button type="submit" class="b p w" style="margin-top: 10px;">Buat akun</button>
                 </form>
+            </div>
+        </div>
+
+        <!-- VIEW LUPA / RESET KATA SANDI -->
+        <div id="forgot-password-view" class="hidden-view">
+            <!-- LANGKAH 1: KIRIM OTP KE EMAIL -->
+            <form id="form-forgot-step1">
+                <label class="f">
+                    Email terdaftar
+                    <input type="email" id="forgot-email" placeholder="nama@email.com" required>
+                </label>
+                <div class="err-msg" id="err-forgot-email"></div>
+
+                <button type="submit" class="b p w" style="margin-top: 8px;">Kirim Kode OTP</button>
+            </form>
+
+            <!-- LANGKAH 2: INPUT OTP & SANDI BARU -->
+            <form id="form-forgot-step2" class="hidden-view">
+                <div class="otp-target-box">
+                    Kode verifikasi 6 digit telah dikirim ke <strong id="display-reset-email"></strong> (berlaku 15 menit).
+                </div>
+
+                <label class="f">
+                    Kode OTP (6 digit)
+                    <input type="text" id="reset-otp" placeholder="Contoh: 482910" maxlength="6"
+                        inputmode="numeric" pattern="^[0-9]{6}$" required>
+                </label>
+                <div class="err-msg" id="err-reset-otp"></div>
+
+                <label class="f">
+                    Kata sandi baru
+                    <div class="password-wrapper">
+                        <input type="password" id="reset-new-password" placeholder="Minimal 8 karakter" required
+                            minlength="8">
+                        <button type="button" class="toggle-password" data-target="reset-new-password"
+                            aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </label>
+                <div class="err-msg" id="err-reset-password"></div>
+
+                <label class="f">
+                    Konfirmasi kata sandi baru
+                    <div class="password-wrapper">
+                        <input type="password" id="reset-confirm-password" placeholder="Ketik ulang kata sandi baru"
+                            required minlength="8">
+                        <button type="button" class="toggle-password" data-target="reset-confirm-password"
+                            aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </label>
+                <div class="err-msg" id="err-reset-confirm"></div>
+
+                <button type="submit" class="b p w" style="margin-top: 8px;">Simpan Kata Sandi Baru</button>
+
+                <div style="text-align: center; margin-top: 12px; font-size: 12px; color: var(--mu);">
+                    Tidak menerima kode?
+                    <button type="button" class="btn-link" id="btn-resend-otp" style="font-size: 12px;">Kirim ulang</button>
+                </div>
+            </form>
+
+            <div style="margin-top: 20px;">
+                <button type="button" class="btn-link" id="btn-back-to-login">← Kembali ke halaman Masuk</button>
             </div>
         </div>
     </div>
