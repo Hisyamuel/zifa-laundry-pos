@@ -12,31 +12,71 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <style>
-        
+        /* Kunci tinggi viewport agar sidebar & header tidak ikut ter-scroll */
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .shell {
+            height: 100vh;
+            height: 100dvh;
+            grid-template-rows: minmax(0, 1fr);
+            overflow: hidden;
+        }
+
+        .side {
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .main {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+            padding-bottom: 16px;
+        }
+
+        .main .hd {
+            flex-shrink: 0;
+        }
+
+        /* Papan Kanban Horizontal */
         .kanban-board {
+            flex: 1;
+            min-height: 0;
             display: flex;
             gap: 20px;
             overflow-x: auto;
-            padding: 20px 0;
-            align-items: flex-start;
-            min-height: 70vh;
+            overflow-y: hidden;
+            padding: 8px 0 12px;
+            align-items: stretch;
+            scrollbar-width: thin;
+            scrollbar-color: var(--ln) transparent;
         }
 
+        /* Kolom Kanban dengan tinggi penuh sesuai sisa layar */
         .kanban-col {
-            flex: 0 0 260px;
+            flex: 0 0 265px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            min-height: 0;
+            max-height: 100%;
         }
 
         .kanban-header {
+            flex-shrink: 0;
             display: flex;
             justify-content: space-between;
             align-items: center;
             font-weight: 600;
             font-size: 16px;
             color: var(--tx);
-            margin-bottom: 8px;
+            margin-bottom: 12px;
+            padding-right: 6px;
         }
 
         .kanban-badge {
@@ -45,6 +85,40 @@
             border-radius: 12px;
             font-size: 12px;
             color: var(--tx);
+        }
+
+        /* Area Scroll Vertikal per Tahapan Cucian */
+        .kanban-list {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 2px 6px 8px 2px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--ln) transparent;
+        }
+
+        /* Styling Scrollbar Minimalis Dark Mode */
+        .kanban-board::-webkit-scrollbar,
+        .kanban-list::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .kanban-board::-webkit-scrollbar-track,
+        .kanban-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .kanban-board::-webkit-scrollbar-thumb,
+        .kanban-list::-webkit-scrollbar-thumb {
+            background: var(--ln);
+            border-radius: 999px;
+        }
+
+        .kanban-board::-webkit-scrollbar-thumb:hover,
+        .kanban-list::-webkit-scrollbar-thumb:hover {
+            background: var(--mu);
         }
 
         .k-card {
@@ -119,6 +193,12 @@
             background: rgba(59, 130, 246, 0.1);
             border-color: var(--ink-hover);
         }
+
+        @media (max-width: 760px) {
+            .side {
+                height: calc(100dvh - 60px);
+            }
+        }
     </style>
 </head>
 
@@ -132,7 +212,7 @@
             <a href="riwayat.html" class="menu-link">Riwayat Transaksi</a>
 
             <a href="#" class="menu-link logout-btn">Keluar</a>
-            
+
             <div class="who">Employee · Pegawai</div>
         </aside>
 
@@ -149,29 +229,29 @@
                 <!-- Kolom Dicuci -->
                 <div class="kanban-col">
                     <div class="kanban-header">Dicuci <span class="kanban-badge" id="count-dicuci">0</span></div>
-                    <div id="col-Dicuci"></div>
+                    <div id="col-Dicuci" class="kanban-list"></div>
                 </div>
                 <!-- Kolom Dikeringkan -->
                 <div class="kanban-col">
                     <div class="kanban-header">Dikeringkan <span class="kanban-badge" id="count-dikeringkan">0</span>
                     </div>
-                    <div id="col-Dikeringkan"></div>
+                    <div id="col-Dikeringkan" class="kanban-list"></div>
                 </div>
                 <!-- Kolom Disetrika -->
                 <div class="kanban-col">
                     <div class="kanban-header">Disetrika <span class="kanban-badge" id="count-disetrika">0</span></div>
-                    <div id="col-Disetrika"></div>
+                    <div id="col-Disetrika" class="kanban-list"></div>
                 </div>
                 <!-- Kolom Siap Ambil -->
                 <div class="kanban-col">
                     <div class="kanban-header">Siap Ambil <span class="kanban-badge" id="count-siap-ambil">0</span>
                     </div>
-                    <div id="col-Siap Ambil"></div>
+                    <div id="col-Siap Ambil" class="kanban-list"></div>
                 </div>
                 <!-- Kolom Selesai -->
                 <div class="kanban-col">
                     <div class="kanban-header">Selesai <span class="kanban-badge" id="count-selesai">0</span></div>
-                    <div id="col-Selesai"></div>
+                    <div id="col-Selesai" class="kanban-list"></div>
                 </div>
             </div>
         </main>

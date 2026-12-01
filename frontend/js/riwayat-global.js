@@ -1,14 +1,24 @@
 document.addEventListener('DOMContentLoaded', () => {
     let currentPage = 1;
     const itemsPerPage = 6;
-    
+
     // Variabel untuk menyimpan semua data hasil fetch agar bisa dipaginasi manual di frontend
-    let allData = []; 
+    let allData = [];
 
     fetchRiwayat();
 
     document.getElementById('btn-terapkan').addEventListener('click', () => {
-        currentPage = 1; 
+        currentPage = 1;
+        fetchRiwayat();
+    });
+
+    document.getElementById('input-date').addEventListener('change', () => {
+        currentPage = 1;
+        fetchRiwayat();
+    });
+
+    document.getElementById('select-status').addEventListener('change', () => {
+        currentPage = 1;
         fetchRiwayat();
     });
 
@@ -16,10 +26,17 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('input-search').addEventListener('input', () => {
         clearTimeout(timeoutId);
         timeoutId = setTimeout(() => {
-            currentPage = 1; 
+            currentPage = 1;
             fetchRiwayat();
         }, 500);
     });
+
+    function hasActiveFilter() {
+        const searchValue = document.getElementById('input-search').value.trim();
+        const dateValue = document.getElementById('input-date').value;
+        const statusValue = document.getElementById('select-status').value;
+        return Boolean(searchValue || dateValue || (statusValue && statusValue !== 'Semua status'));
+    }
 
     function formatDateTime(dateString) {
         if (!dateString) return '-';
@@ -69,28 +86,29 @@ document.addEventListener('DOMContentLoaded', () => {
             const searchValue = document.getElementById('input-search').value.trim();
             const dateValue = document.getElementById('input-date').value;
             const statusValue = document.getElementById('select-status').value;
+            const isFiltering = hasActiveFilter();
 
-            const sevenDaysAgo = new Date();
-            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-            const isoSevenDaysAgo = sevenDaysAgo.toISOString();
+            // Awal bulan kalender berjalan (Tanggal 1 bulan ini pukul 00:00:00 waktu lokal)
+            const now = new Date();
+            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+            const isoStartOfMonth = startOfMonth.toISOString();
 
             let url = new URL('/api/orders', window.location.origin);
 
             if (searchValue) url.searchParams.append('search', searchValue);
-            if (dateValue) {
-                url.searchParams.append('date', dateValue);
-            } else {
-                url.searchParams.append('startDate', isoSevenDaysAgo);
-            }
+            if (dateValue) url.searchParams.append('date', dateValue);
             if (statusValue && statusValue !== 'Semua status') url.searchParams.append('status', statusValue);
+
+            // Jika tidak sedang mencari/memfilter, batasi tampilan hanya untuk bulan ini
+            if (!isFiltering) {
+                url.searchParams.append('startDate', isoStartOfMonth);
+            }
 
             const response = await fetch(url);
             const result = await response.json();
 
             if (response.ok) {
-                // Simpan semua data ke variabel global
                 allData = result.data || [];
-                // Render halaman saat ini (akan memotong data sesuai itemsPerPage)
                 renderPage(currentPage);
             } else {
                 console.error('Gagal mengambil data riwayat:', result.message);
@@ -100,14 +118,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Fungsi pemisah data berdasarkan halaman
     function renderPage(page) {
         const startIndex = (page - 1) * itemsPerPage;
         const endIndex = startIndex + itemsPerPage;
-        
-        // Ambil data hanya untuk halaman ini
         const dataForPage = allData.slice(startIndex, endIndex);
-        
+
         renderTable(dataForPage);
         renderPagination(allData.length, page);
     }
@@ -117,7 +132,11 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = '';
 
         if (!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">Tidak ada transaksi ditemukan.</td></tr>';
+            const emptyText = hasActiveFilter()
+                ? 'Tidak ada transaksi yang cocok dengan filter atau pencarian.'
+                : 'Belum ada transaksi pada bulan ini. Gunakan filter atau pencarian di atas untuk melihat riwayat bulan sebelumnya.';
+
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:20px; color: var(--mu);">${emptyText}</td></tr>`;
             return;
         }
 
@@ -125,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const badgeClass = getStatusBadgeClass(item.status);
             const waktuTampil = item.status === 'Selesai' && item.waktu_selesai
                 ? formatDateTime(item.waktu_selesai)
-                : formatDateTime(item.waktu_masuk); 
+                : formatDateTime(item.waktu_masuk);
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
@@ -143,24 +162,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderPagination(total, page) {
         const totalPages = Math.ceil(total / itemsPerPage);
-        
-        // Cari kontainer pagination, jika tidak ada buat baru di dalam div.tw
         let paginationContainer = document.getElementById('pagination-container');
-        
+
         if (!paginationContainer) {
             paginationContainer = document.createElement('div');
             paginationContainer.id = 'pagination-container';
             paginationContainer.className = 'pagination-container';
-            
-            // Pasang di dalam div.tw, setelah tabel
+
+            // Pasang tepat setelah div.tw agar batas lebarnya mengikuti kartu tabel
             const twContainer = document.querySelector('.tw');
-            twContainer.appendChild(paginationContainer);
+            twContainer.insertAdjacentElement('afterend', paginationContainer);
         }
 
         paginationContainer.innerHTML = '';
 
-        // Tampilkan pagination bahkan jika hanya ada 1 halaman untuk memastikan div terbentuk rapi
-        if (total === 0) return; 
+        if (total === 0) return;
 
         for (let i = 1; i <= totalPages; i++) {
             const pageBtn = document.createElement('button');
@@ -169,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             pageBtn.addEventListener('click', () => {
                 currentPage = i;
-                renderPage(currentPage); // Hanya ubah isi tabel
+                renderPage(currentPage);
             });
 
             paginationContainer.appendChild(pageBtn);

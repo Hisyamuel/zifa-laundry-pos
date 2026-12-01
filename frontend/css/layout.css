@@ -307,15 +307,40 @@ tr:last-child td {
 /* Pagination Riwayat Transaksi */
 .pagination-container {
     display: flex;
+    flex-wrap: nowrap;
     justify-content: flex-start;
+    align-items: center;
     gap: 8px;
+    width: 100%;
+    max-width: 100%;
     margin-top: 20px;
-    padding-bottom: 10px;
+    padding-bottom: 8px;
     overflow-x: auto;
+    overflow-y: hidden;
     white-space: nowrap;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ln) transparent;
+}
+
+.pagination-container::-webkit-scrollbar {
+    height: 6px;
+}
+
+.pagination-container::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.pagination-container::-webkit-scrollbar-thumb {
+    background-color: var(--ln);
+    border-radius: 999px;
+}
+
+.pagination-container::-webkit-scrollbar-thumb:hover {
+    background-color: var(--mu);
 }
 
 .page-btn {
+    flex: 0 0 auto;
     background-color: var(--sf);
     border: 1px solid var(--tx);
     color: var(--tx);
