@@ -177,9 +177,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         data.forEach(item => {
             const badgeClass = getStatusBadgeClass(item.status);
-            const waktuTampil = item.status === 'Selesai' && item.waktu_selesai
+            const waktuTampil = (item.status === 'Selesai' && item.waktu_selesai)
                 ? formatDateTime(item.waktu_selesai)
-                : formatDateTime(item.waktu_masuk || item.transaction_date);
+                : '-';
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
